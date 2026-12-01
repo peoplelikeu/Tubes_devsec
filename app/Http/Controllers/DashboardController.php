@@ -3,28 +3,50 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
-    public function index()
+    // Mengarahkan pengguna ke dashboard berdasarkan role.
+    public function index(Request $request)
     {
-        $role = auth()->user()->role;
+        // Memastikan pengguna sudah login.
+        $user = Auth::user();
 
-        switch ($role) {
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        // Memastikan akun pengguna masih aktif.
+        if (!$user->isActive()) {
+            Auth::logout();
+
+            // Menghapus session pengguna yang dinonaktifkan.
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')
+                ->withErrors([
+                    'email' => 'Akun Anda sedang dinonaktifkan.',
+                ]);
+        }
+
+        // Mengarahkan pengguna ke dashboard sesuai role.
+        switch ($user->role) {
             case 'admin':
-                return view('dashboard.admin');
+                return redirect()->route('admin.dashboard');
 
             case 'nurse':
-                return view('dashboard.nurse');
+                return redirect()->route('nurse.dashboard');
 
             case 'general_doctor':
-                return view('dashboard.general-doctor');
+                return redirect()->route('general-doctor.dashboard');
 
             case 'specialist_doctor':
-                return view('dashboard.specialist-doctor');
+                return redirect()->route('specialist-doctor.dashboard');
 
             case 'patient':
-                return view('dashboard.patient');
+                return redirect()->route('patient.dashboard');
 
             default:
                 abort(403, 'Role tidak dikenali.');
