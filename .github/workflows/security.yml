@@ -1,0 +1,56 @@
+name: Laravel Security Quality Gates
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-scan:
+    name: Security Scanning
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Mengambil source code repository
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # 2. Menyiapkan PHP dan Composer
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+
+      # 3. Menyiapkan Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 4. Menjalankan SAST menggunakan Semgrep
+      - name: Install Semgrep
+        run: |
+          pipx install semgrep
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Run Semgrep SAST
+        run: |
+          semgrep scan --config auto --severity ERROR --error .
+
+      # 5. Menjalankan SCA untuk dependency PHP
+      - name: Composer Dependency Audit
+        run: |
+          composer audit --locked --no-interaction
+
+      # 6. Menjalankan SCA untuk dependency JavaScript
+      - name: NPM Dependency Audit
+        run: |
+          npm audit --audit-level=high
