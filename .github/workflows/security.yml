@@ -16,6 +16,7 @@ jobs:
   security-scan:
     name: Security Scanning
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       # 1. Mengambil source code repository
@@ -35,22 +36,28 @@ jobs:
         with:
           node-version: '22'
 
-      # 4. Menjalankan SAST menggunakan Semgrep
+      # 4. Menginstal Semgrep
       - name: Install Semgrep
         run: |
+          set -euo pipefail
           pipx install semgrep
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      # 5. SAST - Fail jika ditemukan temuan severity ERROR
       - name: Run Semgrep SAST
         run: |
+          set -euo pipefail
           semgrep scan --config auto --severity ERROR --error .
 
-      # 5. Menjalankan SCA untuk dependency PHP
+      # 6. SCA - PHP Dependency Audit
       - name: Composer Dependency Audit
         run: |
+          set -euo pipefail
           composer audit --locked --no-interaction
 
-      # 6. Menjalankan SCA untuk dependency JavaScript
+      # 7. SCA - JavaScript Dependency Audit
+      # Pipeline gagal jika ditemukan vulnerability High atau Critical
       - name: NPM Dependency Audit
         run: |
+          set -euo pipefail
           npm audit --audit-level=high
